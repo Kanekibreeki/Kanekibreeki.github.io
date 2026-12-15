@@ -67,6 +67,19 @@
     }
     .track-artist { margin-top: 5px; color: var(--muted); font-size: .9rem; }
     .track-album { margin-top: 4px; color: #bdaec7; font-size: .78rem; }
+    .youtube-row {
+      display: flex; align-items: center; flex-wrap: wrap; gap: 9px;
+      margin-top: 12px;
+    }
+    .youtube-invite { color: #e6cde9; font-size: .78rem; font-weight: 550; }
+    .youtube-link {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 8px 12px; border: 1px solid rgba(255,255,255,.2);
+      border-radius: 999px; color: #fff; background: rgba(255,255,255,.09);
+      text-decoration: none; font-size: .78rem; font-weight: 600;
+      transition: background .2s ease, border-color .2s ease;
+    }
+    .youtube-link:hover { background: rgba(255,255,255,.17); border-color: rgba(255,255,255,.4); }
     .empty, .status { color: var(--muted); font-size: .88rem; line-height: 1.5; }
     .recent-list { display: grid; gap: 15px; }
     .recent-track { min-width: 0; }
@@ -91,7 +104,7 @@
       <p class="eyebrow">A little something from me to you</p>
       <h1>For you, always.</h1>
       <!-- Replace the message below with your own words. -->
-      <p class="message">Hi, Jamiebee here is my current song. you mean the world to me. ♡</p>
+      <p class="message">A little window into what I'm listening to. Wherever I am, there's always a song playing somewhere in my day — and I'm always thinking of you. ♡</p>
     </header>
 
     <section class="panel" aria-labelledby="now-heading">
@@ -123,7 +136,7 @@
 
     // Paste your Last.fm API KEY between the quotation marks.
     // Do NOT paste your shared secret or your Last.fm password here.
-    const LASTFM_API_KEY = "ecf2561e02cfa4b27cdbf39c0581c1a5";
+    const LASTFM_API_KEY = "PASTE_YOUR_API_KEY_HERE";
 
     const REFRESH_EVERY_MS = 30000;
     const RECENT_TRACK_COUNT = 6;
@@ -151,6 +164,7 @@
       const artist = track.artist?.["#text"] || track.artist?.name || "Unknown artist";
       const album = track.album?.["#text"] || "";
       const link = makeTrackLink(track);
+      const youtubeSearch = `https://www.youtube.com/results?search_query=${encodeURIComponent(`${artist} ${title}`)}`;
 
       if (featured) {
         return `
@@ -160,6 +174,10 @@
               <a class="track-name" href="${escapeAttribute(link)}" target="_blank" rel="noopener noreferrer">${escapeHTML(title)}</a>
               <div class="track-artist">${escapeHTML(artist)}</div>
               ${album ? `<div class="track-album">${escapeHTML(album)}</div>` : ""}
+              <div class="youtube-row">
+                <a class="youtube-link" href="${escapeAttribute(youtubeSearch)}" target="_blank" rel="noopener noreferrer" aria-label="Search YouTube for ${escapeAttribute(artist)} ${escapeAttribute(title)}">▶ Open on YouTube</a>
+                <span class="youtube-invite">listen with me :3</span>
+              </div>
             </div>
           </div>`;
       }

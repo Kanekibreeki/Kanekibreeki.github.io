@@ -80,6 +80,22 @@
       transition: background .2s ease, border-color .2s ease;
     }
     .youtube-link:hover { background: rgba(255,255,255,.17); border-color: rgba(255,255,255,.4); }
+    .progress-wrap { margin-top: 15px; }
+    .progress-track {
+      height: 5px; overflow: hidden; border-radius: 999px;
+      background: rgba(255,255,255,.17);
+    }
+    .progress-fill {
+      width: 0%; height: 100%; border-radius: inherit;
+      background: linear-gradient(90deg, #d9a8dc, #f5d5ef);
+      transition: width .8s linear;
+    }
+    .progress-meta {
+      display: flex; justify-content: space-between; gap: 12px;
+      margin-top: 6px; color: #cdbdd3; font-size: .68rem;
+      font-variant-numeric: tabular-nums;
+    }
+    .progress-note { color: #aa98b2; font-size: .63rem; text-align: right; margin-top: 3px; }
     .empty, .status { color: var(--muted); font-size: .88rem; line-height: 1.5; }
     .recent-list { display: grid; gap: 15px; }
     .recent-track { min-width: 0; }
@@ -140,6 +156,9 @@
 
     const REFRESH_EVERY_MS = 30000;
     const RECENT_TRACK_COUNT = 6;
+    let currentTrackKey = null;
+    let currentTrackStartedAt = null;
+    let currentTrackDurationMs = 0;
     const FALLBACK_ART = "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(
       '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300"><rect width="100%" height="100%" fill="#51415f"/><text x="50%" y="53%" fill="#eee" font-size="90" text-anchor="middle">♫</text></svg>'
     );
@@ -158,6 +177,27 @@
       return track.url || "#";
     }
 
+    function formatTime(totalSeconds) {
+      const minutes = Math.floor(totalSeconds / 60);
+      const seconds = Math.floor(totalSeconds % 60).toString().padStart(2, "0");
+      return `${minutes}:${seconds}`;
+    }
+
+    function updateProgressBar() {
+      if (!currentTrackStartedAt || !currentTrackDurationMs) return;
+      const elapsed = Math.min((Date.now() - currentTrackStartedAt) / 1000, currentTrackDurationMs / 1000);
+      const duration = currentTrackDurationMs / 1000;
+      const percent = Math.min((elapsed / duration) * 100, 100);
+      const fill = document.getElementById("track-progress-fill");
+      const elapsedLabel = document.getElementById("track-elapsed");
+      const durationLabel = document.getElementById("track-duration");
+      const bar = document.getElementById("track-progress-bar");
+      if (fill) fill.style.width = `${percent}%`;
+      if (elapsedLabel) elapsedLabel.textContent = formatTime(elapsed);
+      if (durationLabel) durationLabel.textContent = formatTime(duration);
+      if (bar) bar.setAttribute("aria-valuenow", String(Math.round(percent)));
+    }
+
     function createTrackMarkup(track, featured) {
       const image = getImage(track);
       const title = track.name || "Unknown track";
@@ -165,6 +205,7 @@
       const album = track.album?.["#text"] || "";
       const link = makeTrackLink(track);
       const youtubeSearch = `https://www.youtube.com/results?search_query=${encodeURIComponent(`${artist} ${title}`)}`;
+      const durationMs = Number(track.duration) || 0;
 
       if (featured) {
         return `
@@ -178,6 +219,14 @@
                 <a class="youtube-link" href="${escapeAttribute(youtubeSearch)}" target="_blank" rel="noopener noreferrer" aria-label="Search YouTube for ${escapeAttribute(artist)} ${escapeAttribute(title)}">▶ Open on YouTube</a>
                 <span class="youtube-invite">listen with me :3</span>
               </div>
+              ${durationMs > 0 ? `
+                <div class="progress-wrap">
+                  <div class="progress-track" id="track-progress-bar" role="progressbar" aria-label="Estimated song progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                    <div class="progress-fill" id="track-progress-fill"></div>
+                  </div>
+                  <div class="progress-meta"><span id="track-elapsed">0:00</span><span id="track-duration">${formatTime(durationMs / 1000)}</span></div>
+                  <div class="progress-note">estimated progress</div>
+                </div>` : ""}
             </div>
           </div>`;
       }
@@ -237,9 +286,20 @@
         const recent = trackList.filter(track => track["@attr"]?.nowplaying !== "true").slice(0, RECENT_TRACK_COUNT);
 
         if (current) {
+          const artistName = current.artist?.["#text"] || current.artist?.name || "Unknown artist";
+          const trackKey = `${artistName} — ${current.name || "Unknown track"}`;
+          if (trackKey !== currentTrackKey) {
+            currentTrackKey = trackKey;
+            currentTrackStartedAt = Date.now();
+          }
+          currentTrackDurationMs = Number(current.duration) || 0;
           nowElement.innerHTML = createTrackMarkup(current, true);
+          updateProgressBar();
           document.getElementById("live-label").textContent = "NOW PLAYING";
         } else {
+          currentTrackKey = null;
+          currentTrackStartedAt = null;
+          currentTrackDurationMs = 0;
           nowElement.innerHTML = '<p class="empty">Nothing playing right now. The next song will show up here. ♡</p>';
           document.getElementById("live-label").textContent = "NOT PLAYING";
         }
@@ -259,6 +319,7 @@
 
     updateMusic();
     setInterval(updateMusic, REFRESH_EVERY_MS);
+    setInterval(updateProgressBar, 1000);
   </script>
 </body>
 </html>

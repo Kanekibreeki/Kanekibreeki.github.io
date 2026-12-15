@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#21152f">
+  <title>A little something for you</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --text: #fff9ff;
+      --muted: #d8cadd;
+      --panel: rgba(24, 17, 38, .48);
+      --line: rgba(255, 255, 255, .13);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      padding: 28px 16px 44px;
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(ellipse at 15% 5%, rgba(194, 117, 183, .42), transparent 42%),
+        radial-gradient(ellipse at 90% 35%, rgba(102, 90, 184, .45), transparent 45%),
+        linear-gradient(145deg, #21152f 0%, #382044 48%, #171a38 100%);
+      background-attachment: fixed;
+    }
+    .page { width: 100%; max-width: 560px; margin: 0 auto; }
+    .intro { text-align: center; padding: 18px 8px 24px; }
+    .eyebrow {
+      margin: 0 0 10px; color: #e7c9e8; font-size: .72rem;
+      letter-spacing: .18em; text-transform: uppercase;
+    }
+    h1 { margin: 0; font-family: Georgia, serif; font-weight: 400; font-size: clamp(2rem, 9vw, 3rem); }
+    .message {
+      margin: 16px 0 0; color: var(--muted); line-height: 1.65;
+      font-size: .98rem;
+    }
+    .panel {
+      padding: 20px; margin: 0 0 18px; border: 1px solid var(--line);
+      border-radius: 22px; background: var(--panel);
+      box-shadow: 0 16px 45px rgba(0,0,0,.15);
+      backdrop-filter: blur(14px);
+    }
+    .section-heading {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 12px; margin: 0 0 16px;
+    }
+    h2 { margin: 0; font-size: 1.15rem; font-weight: 600; }
+    .live {
+      color: #d7ffd9; font-size: .68rem; letter-spacing: .12em;
+      border: 1px solid rgba(176,255,190,.35); background: rgba(87,180,112,.13);
+      border-radius: 999px; padding: 6px 9px;
+    }
+    .track-feature, .recent-track { display: flex; align-items: center; gap: 15px; }
+    .cover {
+      display: block; flex: 0 0 auto; object-fit: cover;
+      background: rgba(255,255,255,.08); border-radius: 13px;
+    }
+    .cover-large { width: 116px; height: 116px; }
+    .cover-small { width: 62px; height: 62px; }
+    .track-copy { min-width: 0; }
+    .track-name {
+      display: block; color: var(--text); text-decoration: none;
+      font-weight: 650; line-height: 1.35; overflow-wrap: anywhere;
+    }
+    .track-artist { margin-top: 5px; color: var(--muted); font-size: .9rem; }
+    .track-album { margin-top: 4px; color: #bdaec7; font-size: .78rem; }
+    .empty, .status { color: var(--muted); font-size: .88rem; line-height: 1.5; }
+    .recent-list { display: grid; gap: 15px; }
+    .recent-track { min-width: 0; }
+    .recent-track .track-copy { flex: 1; }
+    .recent-track .track-name { font-size: .92rem; }
+    .recent-track .track-artist { font-size: .82rem; }
+    .played-at { color: #c1b1ca; font-size: .72rem; white-space: nowrap; }
+    footer { text-align: center; color: rgba(240,224,244,.68); font-size: .76rem; padding: 8px 0 0; }
+    a:focus-visible { outline: 2px solid white; outline-offset: 4px; }
+    @media (max-width: 380px) {
+      body { padding-left: 12px; padding-right: 12px; }
+      .panel { padding: 16px; }
+      .cover-large { width: 96px; height: 96px; }
+      .cover-small { width: 54px; height: 54px; }
+      .played-at { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header class="intro">
+      <p class="eyebrow">A little something from me to you</p>
+      <h1>For you, always.</h1>
+      <!-- Replace the message below with your own words. -->
+      <p class="message">A little window into what I'm listening to. Wherever I am, there's always a song playing somewhere in my day — and I'm always thinking of you. ♡</p>
+    </header>
+
+    <section class="panel" aria-labelledby="now-heading">
+      <div class="section-heading">
+        <h2 id="now-heading">Now playing</h2>
+        <span class="live" id="live-label">LAST.FM</span>
+      </div>
+      <div id="now-playing" class="empty" aria-live="polite">Loading your music…</div>
+    </section>
+
+    <section class="panel" aria-labelledby="recent-heading">
+      <div class="section-heading">
+        <h2 id="recent-heading">Recently played</h2>
+      </div>
+      <div id="recent-tracks" class="recent-list" aria-live="polite">
+        <p class="empty">Loading recent tracks…</p>
+      </div>
+    </section>
+
+    <footer>
+      <span id="updated">Connecting to Last.fm…</span>
+      <br>made with love ♡
+    </footer>
+  </main>
+
+  <script>
+    // Your Last.fm username is already filled in.
+    const LASTFM_USERNAME = "Kanekibreeki";
+
+    // Paste your Last.fm API KEY between the quotation marks.
+    // Do NOT paste your shared secret or your Last.fm password here.
+    const LASTFM_API_KEY = "ecf2561e02cfa4b27cdbf39c0581c1a5";
+
+    const REFRESH_EVERY_MS = 30000;
+    const RECENT_TRACK_COUNT = 6;
+    const FALLBACK_ART = "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(
+      '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300"><rect width="100%" height="100%" fill="#51415f"/><text x="50%" y="53%" fill="#eee" font-size="90" text-anchor="middle">♫</text></svg>'
+    );
+
+    function getImage(track) {
+      const images = track.image || [];
+      const preferred = ["extralarge", "large", "medium", "small"];
+      for (const size of preferred) {
+        const match = images.find(item => item.size === size && item["#text"]);
+        if (match) return match["#text"];
+      }
+      return FALLBACK_ART;
+    }
+
+    function makeTrackLink(track) {
+      return track.url || "#";
+    }
+
+    function createTrackMarkup(track, featured) {
+      const image = getImage(track);
+      const title = track.name || "Unknown track";
+      const artist = track.artist?.["#text"] || track.artist?.name || "Unknown artist";
+      const album = track.album?.["#text"] || "";
+      const link = makeTrackLink(track);
+
+      if (featured) {
+        return `
+          <div class="track-feature">
+            <img class="cover cover-large" src="${escapeAttribute(image)}" alt="Album artwork for ${escapeHTML(title)}" onerror="this.src=FALLBACK_ART">
+            <div class="track-copy">
+              <a class="track-name" href="${escapeAttribute(link)}" target="_blank" rel="noopener noreferrer">${escapeHTML(title)}</a>
+              <div class="track-artist">${escapeHTML(artist)}</div>
+              ${album ? `<div class="track-album">${escapeHTML(album)}</div>` : ""}
+            </div>
+          </div>`;
+      }
+
+      const date = track.date?.uts ? new Date(Number(track.date.uts) * 1000) : null;
+      const timeLabel = date ? date.toLocaleDateString(undefined, { month: "short", day: "numeric" }) : "";
+      return `
+        <div class="recent-track">
+          <img class="cover cover-small" src="${escapeAttribute(image)}" alt="" onerror="this.src=FALLBACK_ART">
+          <div class="track-copy">
+            <a class="track-name" href="${escapeAttribute(link)}" target="_blank" rel="noopener noreferrer">${escapeHTML(title)}</a>
+            <div class="track-artist">${escapeHTML(artist)}</div>
+          </div>
+          ${timeLabel ? `<span class="played-at">${timeLabel}</span>` : ""}
+        </div>`;
+    }
+
+    function escapeHTML(value) {
+      return String(value).replace(/[&<>"']/g, char => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[char]));
+    }
+    function escapeAttribute(value) {
+      return escapeHTML(value);
+    }
+
+    async function updateMusic() {
+      const nowElement = document.getElementById("now-playing");
+      const recentElement = document.getElementById("recent-tracks");
+      const updatedElement = document.getElementById("updated");
+
+      if (!LASTFM_API_KEY || LASTFM_API_KEY === "PASTE_YOUR_API_KEY_HERE") {
+        nowElement.textContent = "Add your Last.fm API key in index.html to show your music.";
+        recentElement.textContent = "Your recent tracks will appear here once the API key is added.";
+        updatedElement.textContent = "Waiting for API key";
+        return;
+      }
+
+      const params = new URLSearchParams({
+        method: "user.getRecentTracks",
+        user: LASTFM_USERNAME,
+        api_key: LASTFM_API_KEY,
+        format: "json",
+        limit: String(RECENT_TRACK_COUNT + 1)
+      });
+
+      try {
+        const response = await fetch(`https://ws.audioscrobbler.com/2.0/?${params}`);
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const data = await response.json();
+
+        if (data.error) throw new Error(data.message || `Last.fm error ${data.error}`);
+
+        const tracks = data.recenttracks?.track || [];
+        const trackList = Array.isArray(tracks) ? tracks : [tracks];
+        const current = trackList.find(track => track["@attr"]?.nowplaying === "true");
+        const recent = trackList.filter(track => track["@attr"]?.nowplaying !== "true").slice(0, RECENT_TRACK_COUNT);
+
+        if (current) {
+          nowElement.innerHTML = createTrackMarkup(current, true);
+          document.getElementById("live-label").textContent = "NOW PLAYING";
+        } else {
+          nowElement.innerHTML = '<p class="empty">Nothing playing right now. The next song will show up here. ♡</p>';
+          document.getElementById("live-label").textContent = "NOT PLAYING";
+        }
+
+        recentElement.innerHTML = recent.length
+          ? recent.map(track => createTrackMarkup(track, false)).join("")
+          : '<p class="empty">No recent tracks found yet.</p>';
+
+        updatedElement.textContent = "Updated " + new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+      } catch (error) {
+        console.error("Last.fm update failed:", error);
+        nowElement.textContent = "Couldn't load your Last.fm activity. Please try again shortly.";
+        recentElement.textContent = "Recent tracks are temporarily unavailable.";
+        updatedElement.textContent = "Last.fm connection error";
+      }
+    }
+
+    updateMusic();
+    setInterval(updateMusic, REFRESH_EVERY_MS);
+  </script>
+</body>
+</html>
